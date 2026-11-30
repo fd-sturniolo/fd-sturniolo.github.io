@@ -138,3 +138,58 @@ h1 {
     color: #f2f0eb;
     font-size: 0.8rem;
 }
+
+.loading-screen {
+    width: min(100%, 420px);
+    font-family: Arial, sans-serif;
+}
+
+.loading-label,
+.loading-percent {
+    margin: 0;
+}
+
+.loading-label {
+    margin-bottom: 12px;
+    color: #f2f0eb;
+    font-size: 1.2rem;
+    text-align: center;
+}
+
+.loading-progress {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #373737;
+}
+
+.loading-progress-fill {
+    width: 99%;
+    height: 100%;
+    border-radius: inherit;
+    background: #f2f0eb;
+    animation: loading-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes loading-pulse {
+    0%,
+    100% {
+        opacity: 0.65;
+    }
+    50% {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading-progress-fill {
+        animation: none;
+    }
+}
+
+.loading-percent {
+    margin-top: 8px;
+    color: #aaa8a2;
+    font-size: 0.8rem;
+    text-align: right;
+}
