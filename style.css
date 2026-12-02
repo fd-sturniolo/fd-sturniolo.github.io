@@ -193,3 +193,334 @@ h1 {
     font-size: 0.8rem;
     text-align: right;
 }
+
+/* Predictometro */
+body:has(.predictometro) {
+    display: block;
+    padding: 0;
+    background:
+        radial-gradient(circle at top right, rgba(38, 117, 184, 0.22), transparent 32rem),
+        #08131f;
+    color: #f7f7f2;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.predictometro {
+    width: min(100%, 760px);
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 24px 18px 110px;
+}
+
+.predictometro-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+.eyebrow {
+    margin: 0 0 4px;
+    color: #62aef1;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+}
+
+.predictometro h1 {
+    margin: 0;
+    font-size: clamp(1.8rem, 7vw, 2.7rem);
+    line-height: 1;
+}
+
+.ticket-count {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border: 1px solid #31516d;
+    border-radius: 50%;
+    color: #8ba0b2;
+    font-size: 0.85rem;
+}
+
+.ticket-count span {
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.prediction-grid {
+    display: grid;
+    gap: 8px;
+}
+
+.rank-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px 58px minmax(0, 1fr) 76px;
+    align-items: center;
+    min-height: 72px;
+    overflow: visible;
+    border: 1px solid #21384a;
+    border-radius: 12px;
+    background: linear-gradient(100deg, #102638, #0d1d2b);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+}
+
+.rank-card.is-selected {
+    border-color: #ee7b32;
+}
+
+.rank-badge {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    border-right: 1px solid #29455a;
+    color: #86a2b7;
+    font-size: 1.05rem;
+    font-weight: 800;
+}
+
+.rank-card:first-child .rank-badge {
+    border-radius: 11px 0 0 11px;
+    background: #f0b42f;
+    color: #101820;
+}
+
+.team-avatar,
+.picker-avatar {
+    --team-color: #667;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    justify-self: center;
+    border: 3px solid rgba(255, 255, 255, 0.13);
+    border-radius: 50%;
+    background: var(--team-color);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.team-info {
+    min-width: 0;
+    padding-left: 6px;
+}
+
+.team-group {
+    color: #718fa3;
+    font-size: 0.64rem;
+    font-weight: 800;
+}
+
+.team-info h2 {
+    margin: 3px 0 0;
+    overflow: hidden;
+    font-size: 0.98rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.odds-button {
+    height: 48px;
+    margin-right: 10px;
+    border: 0;
+    border-radius: 8px;
+    background: #1b5e91;
+    color: #fff;
+    cursor: pointer;
+}
+
+.odds-button span,
+.odds-button strong {
+    display: block;
+}
+
+.odds-button span {
+    color: #8fc1e8;
+    font-size: 0.58rem;
+    text-transform: uppercase;
+}
+
+.odds-button strong {
+    margin-top: 3px;
+    font-size: 0.92rem;
+}
+
+.team-picker {
+    position: absolute;
+    z-index: 20;
+    right: 8px;
+    bottom: -128px;
+    width: min(280px, calc(100vw - 52px));
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 7px;
+    border: 1px solid #3a5a70;
+    border-radius: 10px;
+    background: #0b1925;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.team-picker button {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 10px;
+    padding: 7px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #fff;
+    text-align: left;
+    cursor: pointer;
+}
+
+.team-picker button:hover,
+.team-picker button:focus-visible {
+    background: #173b55;
+}
+
+.team-picker button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.picker-avatar {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    font-size: 0.58rem;
+}
+
+.bet-slip {
+    position: fixed;
+    z-index: 30;
+    left: 50%;
+    bottom: 16px;
+    display: flex;
+    width: min(calc(100% - 36px), 724px);
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px 10px 16px;
+    transform: translateX(-50%);
+    border: 1px solid #35546a;
+    border-radius: 14px;
+    background: rgba(9, 24, 36, 0.96);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(12px);
+}
+
+.bet-slip-label {
+    display: block;
+    color: #7894a7;
+    font-size: 0.68rem;
+}
+
+.bet-slip strong {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.9rem;
+}
+
+.bet-slip button,
+.dialog-card button {
+    min-width: 120px;
+    height: 48px;
+    border: 0;
+    border-radius: 9px;
+    background: #f37a2a;
+    color: #fff;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.bet-slip button:disabled {
+    background: #2a3d4b;
+    color: #7d909d;
+    cursor: not-allowed;
+}
+
+#resultDialog {
+    width: min(calc(100% - 36px), 420px);
+    border: 1px solid #35546a;
+    border-radius: 16px;
+    background: #0d2030;
+    color: #fff;
+}
+
+#resultDialog::backdrop {
+    background: rgba(2, 8, 13, 0.75);
+}
+
+.dialog-card {
+    padding: 8px;
+}
+
+.dialog-card h2 {
+    margin: 6px 0 18px;
+}
+
+#resultList {
+    display: grid;
+    gap: 5px;
+    margin-bottom: 18px;
+}
+
+#resultList div {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    align-items: center;
+    min-height: 38px;
+    border-radius: 7px;
+    background: #112c40;
+}
+
+#resultList strong {
+    text-align: center;
+    color: #f0b42f;
+}
+
+.choose-button {
+    height: 48px;
+    margin-right: 10px;
+    border: 0;
+    border-radius: 8px;
+    background: #1b5e91;
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.choose-button:hover,
+.choose-button:focus-visible {
+    background: #2475ac;
+}
+
+@media (max-width: 520px) {
+    .predictometro {
+        padding-inline: 10px;
+    }
+
+    .rank-card {
+        grid-template-columns: 40px 48px minmax(0, 1fr) 68px;
+    }
+
+    .team-avatar {
+        width: 38px;
+        height: 38px;
+    }
+
+    .odds-button {
+        margin-right: 6px;
+    }
+
+    .bet-slip {
+        bottom: 10px;
+        width: calc(100% - 20px);
+    }
+}

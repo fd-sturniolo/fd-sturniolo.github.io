@@ -8,19 +8,130 @@
     <meta name="theme-color" content="#111111">
 </head>
 <body>
-    <main class="loading-screen">
-        <p class="loading-label">Loading</p>
-        <div
-            class="loading-progress"
-            role="progressbar"
-            aria-label="Loading"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow="99"
-        >
-            <div class="loading-progress-fill"></div>
-        </div>
-        <p class="loading-percent">99%</p>
+    <main class="predictometro">
+        <header class="predictometro-header">
+            <div>
+                <p class="eyebrow">COPA ORIENTAL 2026</p>
+                <h1>Prode</h1>
+            </div>
+            <div class="ticket-count" aria-label="Predictions made">
+                <span id="predictionCount">0</span>/9
+            </div>
+        </header>
+
+        <section class="prediction-grid" id="predictionGrid" aria-label="Rank predictions"></section>
+
+        <footer class="bet-slip">
+            <div>
+                <span class="bet-slip-label">Tu pronóstico</span>
+                <strong id="betStatus">Elegí las posiciones</strong>
+            </div>
+            <button type="button" id="submitPrediction" disabled>Confirmar</button>
+        </footer>
     </main>
+
+    <dialog id="resultDialog">
+        <div class="dialog-card">
+            <p class="eyebrow">PRONÓSTICO GUARDADO</p>
+            <h2>¡Tu ticket está listo!</h2>
+            <div id="resultList"></div>
+            <button type="button" id="closeDialog">Cerrar</button>
+        </div>
+    </dialog>
+
+    <script>
+        const teams = [
+            { name: 'FLAMA', code: 'FL', group: 'A1', color: '#f47a24' },
+            { name: 'TORDOS', code: 'TO', group: 'A2', color: '#54a7cf' },
+            { name: 'FÁBRICA', code: 'FA', group: 'A3', color: '#e1b83b' },
+            { name: 'FÉNIX', code: 'FE', group: 'B1', color: '#d14943' },
+            { name: 'MALÓN', code: 'MA', group: 'B2', color: '#4a91bd' },
+            { name: 'HAMMERS', code: 'HA', group: 'B3', color: '#91ad58' },
+            { name: 'MEAN MACHINE', code: 'MM', group: 'C1', color: '#a84a47' },
+            { name: 'EMBASSY', code: 'EM', group: 'C2', color: '#c9a8c4' },
+            { name: 'ESCÁNDALO', code: 'ES', group: 'C3', color: '#df7a56' }
+        ];
+
+        const predictions = Array(teams.length).fill(null);
+        const grid = document.getElementById('predictionGrid');
+        const count = document.getElementById('predictionCount');
+        const status = document.getElementById('betStatus');
+        const submit = document.getElementById('submitPrediction');
+
+        teams.forEach((team, index) => {
+            const card = document.createElement('article');
+            card.className = 'rank-card';
+            card.dataset.rank = index;
+            card.innerHTML = `
+                <div class="rank-badge">${String(index + 1).padStart(2, '0')}</div>
+                <div class="team-avatar placeholder-avatar">—</div>
+                <div class="team-info">
+                    <span class="team-group">POSICIÓN ${index + 1}</span>
+                    <h2>Elegir equipo</h2>
+                </div>
+                <button class="choose-button" type="button" aria-label="Elegir equipo para la posición ${index + 1}">
+                    Elegir
+                </button>
+            `;
+
+            card.querySelector('.choose-button').addEventListener('click', () => openTeamPicker(index));
+            grid.appendChild(card);
+        });
+
+        function openTeamPicker(rank) {
+            const existing = document.querySelector('.team-picker');
+            if (existing) existing.remove();
+
+            const picker = document.createElement('div');
+            picker.className = 'team-picker';
+            picker.innerHTML = teams.map((team, teamIndex) => {
+                const used = predictions.findIndex((value, rankIndex) => value === teamIndex && rankIndex !== rank);
+                return `<button type="button" ${used >= 0 ? 'disabled' : ''} data-team="${teamIndex}">
+                    <span class="picker-avatar" style="--team-color:${team.color}">${team.code}</span>
+                    <span>${team.name}</span>
+                </button>`;
+            }).join('');
+
+            document.querySelectorAll('.rank-card')[rank].appendChild(picker);
+            picker.querySelectorAll('button').forEach(button => {
+                button.addEventListener('click', () => {
+                    predictions[rank] = Number(button.dataset.team);
+                    updateRank(rank);
+                    picker.remove();
+                });
+            });
+        }
+
+        function updateRank(rank) {
+            const card = document.querySelectorAll('.rank-card')[rank];
+            const teamIndex = predictions[rank];
+            if (teamIndex === null) return;
+
+            const team = teams[teamIndex];
+            card.classList.add('is-selected');
+            card.querySelector('.team-avatar').textContent = team.code;
+            card.querySelector('.team-avatar').style.setProperty('--team-color', team.color);
+            card.querySelector('.team-info').innerHTML = `<span class="team-group">GRUPO ${team.group}</span><h2>${team.name}</h2>`;
+
+            card.querySelector('.choose-button').textContent = 'Cambiar';
+
+            const filled = predictions.filter(value => value !== null).length;
+            count.textContent = filled;
+            status.textContent = filled === teams.length ? 'Pronóstico completo' : `${teams.length - filled} posiciones pendientes`;
+            submit.disabled = filled !== teams.length;
+        }
+
+        submit.addEventListener('click', () => {
+            const resultList = document.getElementById('resultList');
+            resultList.innerHTML = predictions.map((teamIndex, rank) => `
+                <div><strong>${rank + 1}</strong><span>${teams[teamIndex].name}</span></div>
+            `).join('');
+            document.getElementById('resultDialog').showModal();
+        });
+
+        document.getElementById('closeDialog').addEventListener('click', () => {
+            document.getElementById('resultDialog').close();
+        });
+    </script>
 </body>
 </html>
