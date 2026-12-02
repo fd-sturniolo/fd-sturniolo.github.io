@@ -8,130 +8,433 @@
     <meta name="theme-color" content="#111111">
 </head>
 <body>
-    <main class="predictometro">
-        <header class="predictometro-header">
+    <main class="tournament">
+        <header class="tournament-header">
             <div>
                 <p class="eyebrow">COPA ORIENTAL 2026</p>
-                <h1>Prode</h1>
+                <h1>Tu fixture</h1>
             </div>
-            <div class="ticket-count" aria-label="Predictions made">
-                <span id="predictionCount">0</span>/9
-            </div>
+            <button type="button" id="resetPicks" class="reset-button">Reiniciar</button>
         </header>
 
-        <section class="prediction-grid" id="predictionGrid" aria-label="Rank predictions"></section>
+        <nav class="phase-nav" aria-label="Fases del torneo">
+            <button type="button" class="phase-tab active" data-phase="day1">Día 1</button>
+            <button type="button" class="phase-tab" data-phase="day2">Día 2</button>
+            <button type="button" class="phase-tab" data-phase="knockout">Finales</button>
+        </nav>
 
-        <footer class="bet-slip">
-            <div>
-                <span class="bet-slip-label">Tu pronóstico</span>
-                <strong id="betStatus">Elegí las posiciones</strong>
+        <section id="day1" class="phase-panel active">
+            <div class="phase-heading">
+                <div>
+                    <span>PRIMERA FASE</span>
+                    <h2>Día 1</h2>
+                </div>
+                <strong id="day1Progress">0/9 partidos</strong>
             </div>
-            <button type="button" id="submitPrediction" disabled>Confirmar</button>
+            <div id="day1Groups" class="group-grid"></div>
+        </section>
+
+        <section id="day2" class="phase-panel">
+            <div class="phase-heading">
+                <div>
+                    <span>SEGUNDA FASE</span>
+                    <h2>Día 2</h2>
+                </div>
+                <strong id="day2Progress">0/9 partidos</strong>
+            </div>
+            <div id="day2Groups" class="group-grid"></div>
+        </section>
+
+        <section id="knockout" class="phase-panel">
+            <div class="phase-heading">
+                <div>
+                    <span>FASE FINAL</span>
+                    <h2>Clasificación y cruces</h2>
+                </div>
+                <strong id="knockoutProgress">0/8 partidos</strong>
+            </div>
+            <div id="rankingSummary" class="ranking-summary"></div>
+            <div id="knockoutMatches" class="knockout-grid"></div>
+        </section>
+
+        <footer class="fixture-footer">
+            <div>
+                <span>Pronóstico</span>
+                <strong id="totalProgress">0 de 26 partidos</strong>
+            </div>
+            <button type="button" id="savePicks" disabled>Guardar</button>
         </footer>
     </main>
 
-    <dialog id="resultDialog">
+    <dialog id="saveDialog">
         <div class="dialog-card">
             <p class="eyebrow">PRONÓSTICO GUARDADO</p>
-            <h2>¡Tu ticket está listo!</h2>
-            <div id="resultList"></div>
+            <h2>¡Fixture completo!</h2>
+            <p id="championText">Tu campeón aparecerá aquí.</p>
             <button type="button" id="closeDialog">Cerrar</button>
         </div>
     </dialog>
 
     <script>
-        const teams = [
-            { name: 'FLAMA', code: 'FL', group: 'A1', color: '#f47a24' },
-            { name: 'TORDOS', code: 'TO', group: 'A2', color: '#54a7cf' },
-            { name: 'FÁBRICA', code: 'FA', group: 'A3', color: '#e1b83b' },
-            { name: 'FÉNIX', code: 'FE', group: 'B1', color: '#d14943' },
-            { name: 'MALÓN', code: 'MA', group: 'B2', color: '#4a91bd' },
-            { name: 'HAMMERS', code: 'HA', group: 'B3', color: '#91ad58' },
-            { name: 'MEAN MACHINE', code: 'MM', group: 'C1', color: '#a84a47' },
-            { name: 'EMBASSY', code: 'EM', group: 'C2', color: '#c9a8c4' },
-            { name: 'ESCÁNDALO', code: 'ES', group: 'C3', color: '#df7a56' }
+        const teams = {
+            flama: { name: 'FLAMA', code: 'FL', color: '#f47a24' },
+            tordos: { name: 'TORDOS', code: 'TO', color: '#54a7cf' },
+            fabrica: { name: 'FÁBRICA', code: 'FA', color: '#e1b83b' },
+            fenix: { name: 'FÉNIX', code: 'FE', color: '#d14943' },
+            malon: { name: 'MALÓN', code: 'MA', color: '#4a91bd' },
+            hammers: { name: 'HAMMERS', code: 'HA', color: '#91ad58' },
+            mean: { name: 'MEAN MACHINE', code: 'MM', color: '#a84a47' },
+            embassy: { name: 'EMBASSY', code: 'EM', color: '#c9a8c4' },
+            escandalo: { name: 'ESCÁNDALO', code: 'ES', color: '#df7a56' }
+        };
+
+        const day1Groups = [
+            { id: 'A', name: 'Grupo A', color: '#256b9a', teams: ['flama', 'tordos', 'fabrica'] },
+            { id: 'B', name: 'Grupo B', color: '#256b9a', teams: ['fenix', 'malon', 'hammers'] },
+            { id: 'C', name: 'Grupo C', color: '#256b9a', teams: ['mean', 'embassy', 'escandalo'] }
         ];
 
-        const predictions = Array(teams.length).fill(null);
-        const grid = document.getElementById('predictionGrid');
-        const count = document.getElementById('predictionCount');
-        const status = document.getElementById('betStatus');
-        const submit = document.getElementById('submitPrediction');
+        const day2Groups = [
+            { id: 'AA', name: 'Grupo AA', color: '#4d7a32', teams: ['flama', 'embassy', 'hammers'] },
+            { id: 'BB', name: 'Grupo BB', color: '#4d7a32', teams: ['fenix', 'escandalo', 'tordos'] },
+            { id: 'CC', name: 'Grupo CC', color: '#4d7a32', teams: ['mean', 'malon', 'fabrica'] }
+        ];
 
-        teams.forEach((team, index) => {
-            const card = document.createElement('article');
-            card.className = 'rank-card';
-            card.dataset.rank = index;
-            card.innerHTML = `
-                <div class="rank-badge">${String(index + 1).padStart(2, '0')}</div>
-                <div class="team-avatar placeholder-avatar">—</div>
-                <div class="team-info">
-                    <span class="team-group">POSICIÓN ${index + 1}</span>
-                    <h2>Elegir equipo</h2>
-                </div>
-                <button class="choose-button" type="button" aria-label="Elegir equipo para la posición ${index + 1}">
-                    Elegir
-                </button>
-            `;
+        function getDay2Groups() {
+            if (!phaseIsComplete(day1Groups, 'day1')) return day2Groups;
 
-            card.querySelector('.choose-button').addEventListener('click', () => openTeamPicker(index));
-            grid.appendChild(card);
-        });
+            const standings = {};
+            day1Groups.forEach(group => {
+                standings[group.id] = getStandings(group, 'day1');
+            });
 
-        function openTeamPicker(rank) {
-            const existing = document.querySelector('.team-picker');
-            if (existing) existing.remove();
+            return [
+                { id: 'AA', name: 'Grupo AA', color: '#4d7a32', teams: [standings.A[0], standings.C[1], standings.B[2]] },
+                { id: 'BB', name: 'Grupo BB', color: '#4d7a32', teams: [standings.B[0], standings.C[1], standings.A[2]] },
+                { id: 'CC', name: 'Grupo CC', color: '#4d7a32', teams: [standings.C[0], standings.A[1], standings.B[2]] }
+            ];
+        }
 
-            const picker = document.createElement('div');
-            picker.className = 'team-picker';
-            picker.innerHTML = teams.map((team, teamIndex) => {
-                const used = predictions.findIndex((value, rankIndex) => value === teamIndex && rankIndex !== rank);
-                return `<button type="button" ${used >= 0 ? 'disabled' : ''} data-team="${teamIndex}">
-                    <span class="picker-avatar" style="--team-color:${team.color}">${team.code}</span>
-                    <span>${team.name}</span>
-                </button>`;
+        const picks = {};
+        const scores = {};
+
+        function setMatchScore(matchIdValue, side, value) {
+            if (!scores[matchIdValue]) scores[matchIdValue] = {};
+            const parsed = value === '' ? null : Number(value);
+            scores[matchIdValue][side] = Number.isFinite(parsed) ? parsed : null;
+
+            const aScore = scores[matchIdValue].a;
+            const bScore = scores[matchIdValue].b;
+
+            if (aScore !== null && bScore !== null && aScore !== bScore) {
+                return;
+            }
+            delete picks[matchIdValue];
+        }
+
+        function getMatchWinner(matchIdValue, a, b) {
+            const matchScores = scores[matchIdValue];
+            if (!matchScores) return null;
+
+            const aScore = matchScores.a;
+            const bScore = matchScores.b;
+            if (aScore === null || bScore === null || aScore === bScore) return null;
+
+            const winner = aScore > bScore ? a : b;
+            picks[matchIdValue] = winner;
+            return winner;
+        }
+
+        function isScoreMatchComplete(matchIdValue) {
+            const matchScores = scores[matchIdValue];
+            if (!matchScores) return false;
+            const aScore = matchScores.a;
+            const bScore = matchScores.b;
+            return aScore !== null && bScore !== null && aScore !== bScore;
+        }
+
+        function matchId(phase, groupId, a, b) {
+            return `${phase}-${groupId}-${a}-${b}`;
+        }
+
+        function roundRobinMatches(group, phase) {
+            const matches = [];
+            for (let i = 0; i < group.teams.length; i++) {
+                for (let j = i + 1; j < group.teams.length; j++) {
+                    matches.push({
+                        id: matchId(phase, group.id, group.teams[i], group.teams[j]),
+                        a: group.teams[i],
+                        b: group.teams[j]
+                    });
+                }
+            }
+            return matches;
+        }
+
+        function renderGroupStage(containerId, groups, phase, prefix) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = groups.map(group => {
+                const standings = getStandings(group, phase);
+                const matches = roundRobinMatches(group, phase);
+                return `
+                    <article class="fixture-group">
+                        <header style="--group-color:${group.color}">
+                            <h3>${group.name}</h3>
+                            <span>${prefix}</span>
+                        </header>
+                        <div class="standing-row">
+                            ${standings.map((teamId, index) => `
+                                <span><strong>${index + 1}°</strong> ${teams[teamId].name}</span>
+                            `).join('')}
+                        </div>
+                        <div class="match-list">
+                            ${matches.map(match => matchMarkup(match)).join('')}
+                        </div>
+                    </article>`;
             }).join('');
+        }
 
-            document.querySelectorAll('.rank-card')[rank].appendChild(picker);
-            picker.querySelectorAll('button').forEach(button => {
-                button.addEventListener('click', () => {
-                    predictions[rank] = Number(button.dataset.team);
-                    updateRank(rank);
-                    picker.remove();
+        function matchMarkup(match) {
+            const winner = getMatchWinner(match.id, match.a, match.b);
+            const matchScores = scores[match.id] || {};
+            const tied = Number.isInteger(matchScores.a) && Number.isInteger(matchScores.b) && matchScores.a === matchScores.b;
+
+            return `
+                <article class="match-card" data-match="${match.id}">
+                    <div class="score-team ${winner === match.a ? 'selected' : ''}">
+                        <span class="team-dot" style="--team-color:${teams[match.a].color}">${teams[match.a].code}</span>
+                        <strong>${teams[match.a].name}</strong>
+                        <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[match.a].name}" data-side="a" value="${matchScores.a ?? ''}" placeholder="—">
+                    </div>
+                    <span class="versus ${tied ? 'tie-warning' : ''}">${tied ? 'EMPATE' : 'VS'}</span>
+                    <div class="score-team ${winner === match.b ? 'selected' : ''}">
+                        <span class="team-dot" style="--team-color:${teams[match.b].color}">${teams[match.b].code}</span>
+                        <strong>${teams[match.b].name}</strong>
+                        <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[match.b].name}" data-side="b" value="${matchScores.b ?? ''}" placeholder="—">
+                    </div>
+                </article>`;
+        }
+
+        function getStandings(group, phase) {
+            const records = {};
+            group.teams.forEach(teamId => {
+                records[teamId] = { wins: 0, pointsFor: 0, pointsAgainst: 0, diff: 0 };
+            });
+
+            roundRobinMatches(group, phase).forEach(match => {
+                const winner = getMatchWinner(match.id, match.a, match.b);
+                const matchScores = scores[match.id];
+                if (!matchScores) return;
+
+                const aScore = matchScores.a;
+                const bScore = matchScores.b;
+                if (aScore === null || bScore === null || aScore === bScore) return;
+
+                records[match.a].pointsFor += aScore;
+                records[match.a].pointsAgainst += bScore;
+                records[match.b].pointsFor += bScore;
+                records[match.b].pointsAgainst += aScore;
+                records[match.a].diff = records[match.a].pointsFor - records[match.a].pointsAgainst;
+                records[match.b].diff = records[match.b].pointsFor - records[match.b].pointsAgainst;
+                if (winner) records[winner].wins++;
+            });
+
+            return [...group.teams].sort((a, b) => {
+                if (records[b].wins !== records[a].wins) {
+                    return records[b].wins - records[a].wins;
+                }
+
+                const tiedTeams = group.teams.filter(teamId => records[teamId].wins === records[a].wins);
+                let aH2H = 0;
+                let bH2H = 0;
+
+                roundRobinMatches(group, phase).forEach(match => {
+                    if (!tiedTeams.includes(match.a) || !tiedTeams.includes(match.b)) return;
+                    if (picks[match.id] === a) aH2H++;
+                    if (picks[match.id] === b) bH2H++;
+                });
+
+                if (aH2H !== bH2H) return bH2H - aH2H;
+                if (records[a].diff !== records[b].diff) return records[b].diff - records[a].diff;
+                if (records[a].pointsFor !== records[b].pointsFor) return records[b].pointsFor - records[a].pointsFor;
+                return 0;
+            });
+        }
+
+        function attachMatchEvents(container) {
+            container.querySelectorAll('.match-card').forEach(card => {
+                card.querySelectorAll('input[type="number"]').forEach(input => {
+                    input.addEventListener('change', () => {
+                        let value = input.value;
+                        if (value !== '') {
+                            value = Math.max(0, Math.min(15, Number(value)));
+                            input.value = value;
+                        }
+                        setMatchScore(card.dataset.match, input.dataset.side, value);
+                        renderAll();
+                    });
                 });
             });
         }
 
-        function updateRank(rank) {
-            const card = document.querySelectorAll('.rank-card')[rank];
-            const teamIndex = predictions[rank];
-            if (teamIndex === null) return;
-
-            const team = teams[teamIndex];
-            card.classList.add('is-selected');
-            card.querySelector('.team-avatar').textContent = team.code;
-            card.querySelector('.team-avatar').style.setProperty('--team-color', team.color);
-            card.querySelector('.team-info').innerHTML = `<span class="team-group">GRUPO ${team.group}</span><h2>${team.name}</h2>`;
-
-            card.querySelector('.choose-button').textContent = 'Cambiar';
-
-            const filled = predictions.filter(value => value !== null).length;
-            count.textContent = filled;
-            status.textContent = filled === teams.length ? 'Pronóstico completo' : `${teams.length - filled} posiciones pendientes`;
-            submit.disabled = filled !== teams.length;
+        function phaseIsComplete(groupSet, phase) {
+            return groupSet.every(group => roundRobinMatches(group, phase).every(match => isScoreMatchComplete(match.id)));
         }
 
-        submit.addEventListener('click', () => {
-            const resultList = document.getElementById('resultList');
-            resultList.innerHTML = predictions.map((teamIndex, rank) => `
-                <div><strong>${rank + 1}</strong><span>${teams[teamIndex].name}</span></div>
-            `).join('');
-            document.getElementById('resultDialog').showModal();
+        function getRanking() {
+            const currentDay2Groups = getDay2Groups();
+            if (!phaseIsComplete(currentDay2Groups, 'day2')) return null;
+
+            const standings = currentDay2Groups.map(group => getStandings(group, 'day2'));
+            const ranking = [
+                standings[0][0], standings[1][0], standings[2][0],
+                standings[0][1], standings[1][1], standings[2][1],
+                standings[0][2], standings[1][2], standings[2][2]
+            ];
+
+            return {
+                p1: ranking[0], p2: ranking[1], p3: ranking[2],
+                p4: ranking[3], p5: ranking[4], p6: ranking[5],
+                p7: ranking[6], p8: ranking[7], p9: ranking[8]
+            };
+        }
+
+        function matchCard(title, matchIdValue, a, b) {
+            if (!a || !b) {
+                return `<article class="final-card pending"><header>${title}</header><div>Completa los partidos anteriores</div></article>`;
+            }
+
+            const winner = getMatchWinner(matchIdValue, a, b);
+            const matchScores = scores[matchIdValue] || {};
+            const tied = Number.isInteger(matchScores.a) && Number.isInteger(matchScores.b) && matchScores.a === matchScores.b;
+
+            return `
+                <article class="final-card" data-match="${matchIdValue}">
+                    <header>${title}</header>
+                    <div class="final-options">
+                        <div class="score-team ${winner === a ? 'selected' : ''}">
+                            <span class="team-dot" style="--team-color:${teams[a].color}">${teams[a].code}</span>
+                            <strong>${teams[a].name}</strong>
+                            <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[a].name}" data-side="a" value="${matchScores.a ?? ''}" placeholder="—">
+                        </div>
+                        <span class="versus ${tied ? 'tie-warning' : ''}">${tied ? 'EMPATE' : 'VS'}</span>
+                        <div class="score-team ${winner === b ? 'selected' : ''}">
+                            <span class="team-dot" style="--team-color:${teams[b].color}">${teams[b].code}</span>
+                            <strong>${teams[b].name}</strong>
+                            <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[b].name}" data-side="b" value="${matchScores.b ?? ''}" placeholder="—">
+                        </div>
+                    </div>
+                </article>`;
+        }
+
+        function renderKnockout() {
+            const ranking = getRanking();
+            const rankingEl = document.getElementById('rankingSummary');
+
+            if (!ranking) {
+                rankingEl.innerHTML = '<p class="pending-ranking">Primero completá los nueve partidos del Día 2.</p>';
+                document.getElementById('knockoutMatches').innerHTML = '<div class="pending-fixture">La fase final aparecerá después de confirmar la clasificación.</div>';
+                return;
+            }
+
+            rankingEl.innerHTML = `
+                <div><strong>P1–P3</strong><span>${teams[ranking.p1].name} · ${teams[ranking.p2].name} · ${teams[ranking.p3].name}</span></div>
+                <div><strong>P4–P6</strong><span>${teams[ranking.p4].name} · ${teams[ranking.p5].name} · ${teams[ranking.p6].name}</span></div>
+                <div><strong>P7–P9</strong><span>${teams[ranking.p7].name} · ${teams[ranking.p8].name} · ${teams[ranking.p9].name}</span></div>`;
+
+            const semi1 = 'final-semi-1';
+            const semi2 = 'final-semi-2';
+            const finalId = 'final-match';
+            const thirdId = 'third-place';
+
+            const semi1Winner = picks[semi1];
+            const semi2Winner = picks[semi2];
+            const semi1Loser = semi1Winner ? (semi1Winner === ranking.p1 ? ranking.p4 : ranking.p1) : null;
+            const semi2Loser = semi2Winner ? (semi2Winner === ranking.p2 ? ranking.p3 : ranking.p2) : null;
+
+            const triangularMatches = [
+                ['Triangular 1', 'triangle-1', ranking.p5, ranking.p6],
+                ['Triangular 2', 'triangle-2', ranking.p5, ranking.p7],
+                ['Triangular 3', 'triangle-3', ranking.p6, ranking.p7]
+            ];
+
+            const knockout = document.getElementById('knockoutMatches');
+            knockout.innerHTML = `
+                ${matchCard('Semifinal 1 · P1 vs P4', semi1, ranking.p1, ranking.p4)}
+                ${matchCard('Semifinal 2 · P2 vs P3', semi2, ranking.p2, ranking.p3)}
+                ${matchCard('Final', finalId, semi1Winner, semi2Winner)}
+                ${matchCard('Partido por 3º puesto', thirdId, semi1Loser, semi2Loser)}
+                ${triangularMatches.map(([title, id, a, b]) => matchCard(title, id, a, b)).join('')}
+                ${matchCard('Partido por 8º puesto', 'eighth-place', ranking.p8, ranking.p9)}
+            `;
+
+            knockout.querySelectorAll('.final-card[data-match]').forEach(card => {
+                card.querySelectorAll('input[type="number"]').forEach(input => {
+                    input.addEventListener('change', () => {
+                        let value = input.value;
+                        if (value !== '') {
+                            value = Math.max(0, Math.min(15, Number(value)));
+                            input.value = value;
+                        }
+                        setMatchScore(card.dataset.match, input.dataset.side, value);
+                        renderAll();
+                    });
+                });
+            });
+        }
+
+        function renderAll() {
+            renderGroupStage('day1Groups', day1Groups, 'day1', 'Primera fase');
+
+            const currentDay2Groups = getDay2Groups();
+            renderGroupStage('day2Groups', currentDay2Groups, 'day2', 'Segunda fase');
+            attachMatchEvents(document.getElementById('day1Groups'));
+            attachMatchEvents(document.getElementById('day2Groups'));
+
+            const day1Count = day1Groups.flatMap(group => roundRobinMatches(group, 'day1')).filter(match => isScoreMatchComplete(match.id)).length;
+            const day2Count = currentDay2Groups.flatMap(group => roundRobinMatches(group, 'day2')).filter(match => isScoreMatchComplete(match.id)).length;
+            document.getElementById('day1Progress').textContent = `${day1Count}/9 partidos`;
+            document.getElementById('day2Progress').textContent = `${day2Count}/9 partidos`;
+
+            renderKnockout();
+
+            const knockoutIds = ['final-semi-1', 'final-semi-2', 'final-match', 'third-place', 'triangle-1', 'triangle-2', 'triangle-3', 'eighth-place'];
+            const knockoutCount = knockoutIds.filter(id => isScoreMatchComplete(id)).length;
+            document.getElementById('knockoutProgress').textContent = `${knockoutCount}/8 partidos`;
+
+            const total = day1Count + day2Count + knockoutCount;
+            document.getElementById('totalProgress').textContent = `${total} de 26 partidos`;
+            document.getElementById('savePicks').disabled = total !== 26;
+        }
+
+        document.querySelectorAll('.phase-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.phase-tab').forEach(item => item.classList.remove('active'));
+                document.querySelectorAll('.phase-panel').forEach(panel => panel.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.phase).classList.add('active');
+            });
+        });
+
+        document.getElementById('resetPicks').addEventListener('click', () => {
+            Object.keys(picks).forEach(key => delete picks[key]);
+            Object.keys(scores).forEach(key => delete scores[key]);
+            renderAll();
+        });
+
+        document.getElementById('savePicks').addEventListener('click', () => {
+            const champion = picks['final-match'];
+            document.getElementById('championText').textContent = champion
+                ? `Tu campeón sería ${teams[champion].name}.`
+                : 'Completá todos los partidos para conocer tu campeón.';
+            document.getElementById('saveDialog').showModal();
         });
 
         document.getElementById('closeDialog').addEventListener('click', () => {
-            document.getElementById('resultDialog').close();
+            document.getElementById('saveDialog').close();
         });
+
+        renderAll();
     </script>
 </body>
 </html>
