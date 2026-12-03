@@ -95,14 +95,8 @@
             { id: 'C', name: 'Grupo C', color: '#256b9a', teams: ['mean', 'embassy', 'escandalo'] }
         ];
 
-        const day2Groups = [
-            { id: 'AA', name: 'Grupo AA', color: '#4d7a32', teams: ['flama', 'embassy', 'hammers'] },
-            { id: 'BB', name: 'Grupo BB', color: '#4d7a32', teams: ['fenix', 'escandalo', 'tordos'] },
-            { id: 'CC', name: 'Grupo CC', color: '#4d7a32', teams: ['mean', 'malon', 'fabrica'] }
-        ];
-
         function getDay2Groups() {
-            if (!phaseIsComplete(day1Groups, 'day1')) return day2Groups;
+            if (!phaseIsComplete(day1Groups, 'day1')) return null;
 
             const standings = {};
             day1Groups.forEach(group => {
@@ -110,7 +104,7 @@
             });
 
             return [
-                { id: 'AA', name: 'Grupo AA', color: '#4d7a32', teams: [standings.A[0], standings.C[1], standings.B[2]] },
+                { id: 'AA', name: 'Grupo AA', color: '#4d7a32', teams: [standings.A[0], standings.B[1], standings.C[2]] },
                 { id: 'BB', name: 'Grupo BB', color: '#4d7a32', teams: [standings.B[0], standings.C[1], standings.A[2]] },
                 { id: 'CC', name: 'Grupo CC', color: '#4d7a32', teams: [standings.C[0], standings.A[1], standings.B[2]] }
             ];
@@ -286,7 +280,7 @@
 
         function getRanking() {
             const currentDay2Groups = getDay2Groups();
-            if (!phaseIsComplete(currentDay2Groups, 'day2')) return null;
+            if (!currentDay2Groups || !phaseIsComplete(currentDay2Groups, 'day2')) return null;
 
             const standings = currentDay2Groups.map(group => getStandings(group, 'day2'));
             const ranking = [
@@ -390,12 +384,18 @@
             renderGroupStage('day1Groups', day1Groups, 'day1', 'Primera fase');
 
             const currentDay2Groups = getDay2Groups();
-            renderGroupStage('day2Groups', currentDay2Groups, 'day2', 'Segunda fase');
+            if (currentDay2Groups) {
+                renderGroupStage('day2Groups', currentDay2Groups, 'day2', 'Segunda fase');
+            } else {
+                document.getElementById('day2Groups').innerHTML = '<p class="pending-fixture">Completa los nueve partidos del Día 1 para desbloquear la segunda fase.</p>';
+            }
             attachMatchEvents(document.getElementById('day1Groups'));
-            attachMatchEvents(document.getElementById('day2Groups'));
+            if (currentDay2Groups) attachMatchEvents(document.getElementById('day2Groups'));
 
             const day1Count = day1Groups.flatMap(group => roundRobinMatches(group, 'day1')).filter(match => isScoreMatchComplete(match.id)).length;
-            const day2Count = currentDay2Groups.flatMap(group => roundRobinMatches(group, 'day2')).filter(match => isScoreMatchComplete(match.id)).length;
+            const day2Count = currentDay2Groups
+                ? currentDay2Groups.flatMap(group => roundRobinMatches(group, 'day2')).filter(match => isScoreMatchComplete(match.id)).length
+                : 0;
             document.getElementById('day1Progress').textContent = `${day1Count}/9 partidos`;
             document.getElementById('day2Progress').textContent = `${day2Count}/9 partidos`;
 
