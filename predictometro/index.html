@@ -12,7 +12,7 @@
         <header class="tournament-header">
             <div>
                 <p class="eyebrow">COPA ORIENTAL 2026</p>
-                <h1>Tu fixture</h1>
+                <h1>Predictometro</h1>
             </div>
             <button type="button" id="resetPicks" class="reset-button">Reiniciar</button>
         </header>
@@ -61,6 +61,7 @@
             <div>
                 <span>Pronóstico</span>
                 <strong id="totalProgress">0 de 26 partidos</strong>
+                <small id="saveStatus">Guardado automáticamente</small>
             </div>
             <button type="button" id="savePicks" disabled>Guardar</button>
         </footer>
@@ -127,9 +128,11 @@
             const bScore = scores[matchIdValue].b;
 
             if (aScore !== null && bScore !== null && aScore !== bScore) {
+                saveTournamentPicks();
                 return;
             }
             delete picks[matchIdValue];
+            saveTournamentPicks();
         }
 
         function getMatchWinner(matchIdValue, a, b) {
@@ -407,6 +410,57 @@
             document.getElementById('savePicks').disabled = total !== 26;
         }
 
+        const STORAGE_KEY = 'copa-oriental-2026-prediction';
+
+        function loadTournamentPicks() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (!saved || typeof saved.scores !== 'object') return;
+
+                Object.entries(saved.scores).forEach(([matchId, matchScores]) => {
+                    if (!matchScores || typeof matchScores !== 'object') return;
+                    scores[matchId] = {};
+                    ['a', 'b'].forEach(side => {
+                        const value = matchScores[side];
+                        if (value === null) {
+                            scores[matchId][side] = null;
+                        } else if (Number.isInteger(value) && value >= 0 && value <= 15) {
+                            scores[matchId][side] = value;
+                        } else {
+                            scores[matchId][side] = null;
+                        }
+                    });
+                });
+
+                const status = document.getElementById('saveStatus');
+                if (status) status.textContent = 'Pronóstico restaurado';
+            } catch (error) {
+                console.warn('No se pudo cargar el pronóstico guardado.', error);
+            }
+        }
+
+        function saveTournamentPicks() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    version: 1,
+                    scores,
+                    savedAt: new Date().toISOString()
+                }));
+
+                const status = document.getElementById('saveStatus');
+                if (status) {
+                    status.classList.add('saving');
+                    status.textContent = 'Guardando...';
+                    setTimeout(() => {
+                        status.classList.remove('saving');
+                        status.textContent = 'Guardado automáticamente';
+                    }, 300);
+                }
+            } catch (error) {
+                console.error('Error al guardar el pronóstico:', error);
+            }
+        }
+
         document.querySelectorAll('.phase-tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 document.querySelectorAll('.phase-tab').forEach(item => item.classList.remove('active'));
@@ -419,6 +473,13 @@
         document.getElementById('resetPicks').addEventListener('click', () => {
             Object.keys(picks).forEach(key => delete picks[key]);
             Object.keys(scores).forEach(key => delete scores[key]);
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (error) {
+                console.warn('No se pudo borrar el pronóstico guardado.', error);
+            }
+            const status = document.getElementById('saveStatus');
+            if (status) status.textContent = 'Sin cambios guardados';
             renderAll();
         });
 
@@ -434,6 +495,7 @@
             document.getElementById('saveDialog').close();
         });
 
+        loadTournamentPicks();
         renderAll();
     </script>
 </body>

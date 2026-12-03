@@ -915,6 +915,13 @@ body:has(.tournament) {
     font-size: 0.48rem;
 }
 
+.fixture-footer #saveStatus {
+    display: block;
+    margin-top: 2px;
+    color: #70a96f;
+    font-size: 0.62rem;
+}
+
 @media (max-width: 520px) {
     .predictometro {
         padding-inline: 10px;
