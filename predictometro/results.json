@@ -1,5 +1,11 @@
 {
   "day1-C-embassy-escandalo": { "a": 13, "b": 15 },
   "day1-B-fenix-malon": { "a": 6, "b": 15 },
-  "day1-A-flama-tordos": { "a": 15, "b": 8 }
+  "day1-A-flama-tordos": { "a": 15, "b": 8 },
+  "day1-B-malon-hammers": { "a": 12, "b": 15 },
+  "day1-A-flama-fabrica": { "a": 14, "b": 13 },
+  "day1-C-mean-embassy": { "a": 5, "b": 15 },
+  "day1-A-tordos-fabrica": { "a": 6, "b": 15 },
+  "day1-B-fenix-hammers": { "a": 8, "b": 15 },
+  "day1-C-mean-escandalo": { "a": 9, "b": 15 }
 }
