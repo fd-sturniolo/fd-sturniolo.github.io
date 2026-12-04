@@ -218,16 +218,28 @@
                     <div class="score-team ${winner === match.a ? 'selected' : ''}">
                         <span class="team-dot" style="--team-color:${teams[match.a].color}">${teams[match.a].code}</span>
                         <strong>${teams[match.a].name}</strong>
-                        <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[match.a].name}" data-side="a" value="${matchScores.a ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>
+                        ${scoreFieldMarkup(match.id, match.a, 'a', matchScores, locked)}
                     </div>
                     <span class="versus ${tied ? 'tie-warning' : ''}">${tied ? 'EMPATE' : 'VS'}</span>
                     <div class="score-team ${winner === match.b ? 'selected' : ''}">
                         <span class="team-dot" style="--team-color:${teams[match.b].color}">${teams[match.b].code}</span>
                         <strong>${teams[match.b].name}</strong>
-                        <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[match.b].name}" data-side="b" value="${matchScores.b ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>
+                        ${scoreFieldMarkup(match.id, match.b, 'b', matchScores, locked)}
                     </div>
                     ${points === null ? '' : `<small class="match-points">${points} ${points === 1 ? 'punto' : 'puntos'}</small>`}
                 </article>`;
+        }
+
+        function scoreFieldMarkup(matchIdValue, teamId, side, matchScores, locked) {
+            if (actualResultsLoaded && isScoreMatchComplete(matchIdValue)) {
+                return `
+                    <div class="score-comparison">
+                        <span><small>Pronóstico</small><strong>${matchScores[side] ?? '—'}</strong></span>
+                        <span><small>Real</small><strong>${actualResults[matchIdValue][side]}</strong></span>
+                    </div>`;
+            }
+
+            return `<input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Pronóstico de puntos de ${teams[teamId].name}" data-side="${side}" value="${matchScores[side] ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>`;
         }
 
         function getStandings(group, phase) {
@@ -332,13 +344,13 @@
                         <div class="score-team ${winner === a ? 'selected' : ''}">
                             <span class="team-dot" style="--team-color:${teams[a].color}">${teams[a].code}</span>
                             <strong>${teams[a].name}</strong>
-                            <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[a].name}" data-side="a" value="${matchScores.a ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>
+                            ${scoreFieldMarkup(matchIdValue, a, 'a', matchScores, locked)}
                         </div>
                         <span class="versus ${tied ? 'tie-warning' : ''}">${tied ? 'EMPATE' : 'VS'}</span>
                         <div class="score-team ${winner === b ? 'selected' : ''}">
                             <span class="team-dot" style="--team-color:${teams[b].color}">${teams[b].code}</span>
                             <strong>${teams[b].name}</strong>
-                            <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[b].name}" data-side="b" value="${matchScores.b ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>
+                            ${scoreFieldMarkup(matchIdValue, b, 'b', matchScores, locked)}
                         </div>
                     </div>
                     ${points === null ? '' : `<small class="match-points">${points} ${points === 1 ? 'punto' : 'puntos'}</small>`}

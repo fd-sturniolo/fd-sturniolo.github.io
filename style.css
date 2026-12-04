@@ -881,6 +881,7 @@ body:has(.tournament) {
 .score-team {
     display: grid;
     grid-template-columns: 34px minmax(0, 1fr) 44px;
+    grid-template-rows: auto auto;
     align-items: center;
     min-height: 50px;
     padding: 5px 6px;
@@ -889,11 +890,40 @@ body:has(.tournament) {
     background: #102638;
 }
 
-.score-team strong {
+.score-team .team-dot {
+    grid-row: 1 / span 2;
+}
+
+.score-team > strong {
+    grid-column: 2;
+    grid-row: 1;
     overflow: hidden;
     padding-right: 4px;
     font-size: 0.68rem;
     text-overflow: ellipsis;
+}
+
+.score-comparison {
+    grid-column: 2 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1px;
+}
+
+.score-comparison span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    color: #99acba;
+    font-size: 0.48rem;
+    white-space: nowrap;
+}
+
+.score-comparison strong {
+    color: #fff;
+    font-size: 0.72rem;
 }
 
 .score-team.selected {
@@ -902,6 +932,8 @@ body:has(.tournament) {
 }
 
 .score-team input {
+    grid-column: 3;
+    grid-row: 1 / span 2;
     width: 40px;
     height: 38px;
     border: 1px solid #47677b;
