@@ -63,6 +63,12 @@
                 <strong id="totalProgress">0 de 26 partidos</strong>
                 <small id="saveStatus">Guardado automáticamente</small>
             </div>
+            <div>
+                <span>Puntaje</span>
+                <strong id="totalPoints">0 puntos</strong>
+                <small id="scoreRule">5 por ganador + hasta 10 por marcador; 0 si falla</small>
+                <small id="resultsStatus" role="status">Cargando resultados oficiales…</small>
+            </div>
             <button type="button" id="savePicks" disabled>Guardar</button>
         </footer>
     </main>
@@ -110,44 +116,53 @@
             ];
         }
 
-        const picks = {};
-        const scores = {};
+        const predictions = {};
+        const actualResults = {};
+        let actualResultsLoaded = false;
 
-        function setMatchScore(matchIdValue, side, value) {
-            if (!scores[matchIdValue]) scores[matchIdValue] = {};
+        function setPrediction(matchIdValue, side, value) {
+            if (!actualResultsLoaded || isScoreMatchComplete(matchIdValue)) return;
+            if (!predictions[matchIdValue]) predictions[matchIdValue] = {};
             const parsed = value === '' ? null : Number(value);
-            scores[matchIdValue][side] = Number.isFinite(parsed) ? parsed : null;
-
-            const aScore = scores[matchIdValue].a;
-            const bScore = scores[matchIdValue].b;
-
-            if (aScore !== null && bScore !== null && aScore !== bScore) {
-                saveTournamentPicks();
-                return;
-            }
-            delete picks[matchIdValue];
+            predictions[matchIdValue][side] = Number.isInteger(parsed) && parsed >= 0 && parsed <= 15 ? parsed : null;
             saveTournamentPicks();
         }
 
-        function getMatchWinner(matchIdValue, a, b) {
-            const matchScores = scores[matchIdValue];
+        function getWinner(matchScores, a, b) {
             if (!matchScores) return null;
 
             const aScore = matchScores.a;
             const bScore = matchScores.b;
-            if (aScore === null || bScore === null || aScore === bScore) return null;
+            if (!Number.isInteger(aScore) || !Number.isInteger(bScore) || aScore === bScore) return null;
 
-            const winner = aScore > bScore ? a : b;
-            picks[matchIdValue] = winner;
-            return winner;
+            return aScore > bScore ? a : b;
         }
 
-        function isScoreMatchComplete(matchIdValue) {
-            const matchScores = scores[matchIdValue];
-            if (!matchScores) return false;
-            const aScore = matchScores.a;
-            const bScore = matchScores.b;
-            return aScore !== null && bScore !== null && aScore !== bScore;
+        function getMatchWinner(matchIdValue, a, b) {
+            return getWinner(predictions[matchIdValue], a, b);
+        }
+
+        function isScoreMatchComplete(matchIdValue, scoreSet = actualResults) {
+            return getWinner(scoreSet[matchIdValue], 'a', 'b') !== null;
+        }
+
+        function getMatchPoints(matchIdValue) {
+            const prediction = predictions[matchIdValue];
+            const result = actualResults[matchIdValue];
+            const predictedWinner = getWinner(prediction, 'a', 'b');
+            const actualWinner = getWinner(result, 'a', 'b');
+            if (!predictedWinner || !actualWinner) return null;
+            if (predictedWinner !== actualWinner) return 0;
+
+            const scoreDifference = Math.abs(prediction.a - result.a) + Math.abs(prediction.b - result.b);
+            return 5 + Math.max(0, 10 - scoreDifference);
+        }
+
+        function getTotalPoints() {
+            return Object.keys(predictions).reduce((total, matchIdValue) => {
+                const points = getMatchPoints(matchIdValue);
+                return total + (points ?? 0);
+            }, 0);
         }
 
         function matchId(phase, groupId, a, b) {
@@ -193,22 +208,25 @@
 
         function matchMarkup(match) {
             const winner = getMatchWinner(match.id, match.a, match.b);
-            const matchScores = scores[match.id] || {};
+            const matchScores = predictions[match.id] || {};
             const tied = Number.isInteger(matchScores.a) && Number.isInteger(matchScores.b) && matchScores.a === matchScores.b;
+            const points = getMatchPoints(match.id);
+            const locked = !actualResultsLoaded || isScoreMatchComplete(match.id);
 
             return `
                 <article class="match-card" data-match="${match.id}">
                     <div class="score-team ${winner === match.a ? 'selected' : ''}">
                         <span class="team-dot" style="--team-color:${teams[match.a].color}">${teams[match.a].code}</span>
                         <strong>${teams[match.a].name}</strong>
-                        <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[match.a].name}" data-side="a" value="${matchScores.a ?? ''}" placeholder="—">
+                        <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[match.a].name}" data-side="a" value="${matchScores.a ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>
                     </div>
                     <span class="versus ${tied ? 'tie-warning' : ''}">${tied ? 'EMPATE' : 'VS'}</span>
                     <div class="score-team ${winner === match.b ? 'selected' : ''}">
                         <span class="team-dot" style="--team-color:${teams[match.b].color}">${teams[match.b].code}</span>
                         <strong>${teams[match.b].name}</strong>
-                        <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[match.b].name}" data-side="b" value="${matchScores.b ?? ''}" placeholder="—">
+                        <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[match.b].name}" data-side="b" value="${matchScores.b ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>
                     </div>
+                    ${points === null ? '' : `<small class="match-points">${points} ${points === 1 ? 'punto' : 'puntos'}</small>`}
                 </article>`;
         }
 
@@ -219,13 +237,13 @@
             });
 
             roundRobinMatches(group, phase).forEach(match => {
-                const winner = getMatchWinner(match.id, match.a, match.b);
-                const matchScores = scores[match.id];
+                const winner = getWinner(actualResults[match.id], match.a, match.b);
+                const matchScores = actualResults[match.id];
                 if (!matchScores) return;
 
                 const aScore = matchScores.a;
                 const bScore = matchScores.b;
-                if (aScore === null || bScore === null || aScore === bScore) return;
+                if (!Number.isInteger(aScore) || !Number.isInteger(bScore) || aScore === bScore) return;
 
                 records[match.a].pointsFor += aScore;
                 records[match.a].pointsAgainst += bScore;
@@ -247,8 +265,8 @@
 
                 roundRobinMatches(group, phase).forEach(match => {
                     if (!tiedTeams.includes(match.a) || !tiedTeams.includes(match.b)) return;
-                    if (picks[match.id] === a) aH2H++;
-                    if (picks[match.id] === b) bH2H++;
+                    if (getWinner(actualResults[match.id], match.a, match.b) === a) aH2H++;
+                    if (getWinner(actualResults[match.id], match.a, match.b) === b) bH2H++;
                 });
 
                 if (aH2H !== bH2H) return bH2H - aH2H;
@@ -267,7 +285,7 @@
                             value = Math.max(0, Math.min(15, Number(value)));
                             input.value = value;
                         }
-                        setMatchScore(card.dataset.match, input.dataset.side, value);
+                        setPrediction(card.dataset.match, input.dataset.side, value);
                         renderAll();
                     });
                 });
@@ -298,12 +316,14 @@
 
         function matchCard(title, matchIdValue, a, b) {
             if (!a || !b) {
-                return `<article class="final-card pending"><header>${title}</header><div>Completa los partidos anteriores</div></article>`;
+                return `<article class="final-card pending"><header>${title}</header><div>Esperando los resultados reales de las semifinales</div></article>`;
             }
 
             const winner = getMatchWinner(matchIdValue, a, b);
-            const matchScores = scores[matchIdValue] || {};
+            const matchScores = predictions[matchIdValue] || {};
             const tied = Number.isInteger(matchScores.a) && Number.isInteger(matchScores.b) && matchScores.a === matchScores.b;
+            const points = getMatchPoints(matchIdValue);
+            const locked = !actualResultsLoaded || isScoreMatchComplete(matchIdValue);
 
             return `
                 <article class="final-card" data-match="${matchIdValue}">
@@ -312,15 +332,16 @@
                         <div class="score-team ${winner === a ? 'selected' : ''}">
                             <span class="team-dot" style="--team-color:${teams[a].color}">${teams[a].code}</span>
                             <strong>${teams[a].name}</strong>
-                            <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[a].name}" data-side="a" value="${matchScores.a ?? ''}" placeholder="—">
+                            <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[a].name}" data-side="a" value="${matchScores.a ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>
                         </div>
                         <span class="versus ${tied ? 'tie-warning' : ''}">${tied ? 'EMPATE' : 'VS'}</span>
                         <div class="score-team ${winner === b ? 'selected' : ''}">
                             <span class="team-dot" style="--team-color:${teams[b].color}">${teams[b].code}</span>
                             <strong>${teams[b].name}</strong>
-                            <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[b].name}" data-side="b" value="${matchScores.b ?? ''}" placeholder="—">
+                            <input type="number" min="0" max="15" step="1" inputmode="numeric" aria-label="Puntos de ${teams[b].name}" data-side="b" value="${matchScores.b ?? ''}" placeholder="—" ${locked ? 'disabled title="El partido ya terminó o se están cargando los resultados"' : ''}>
                         </div>
                     </div>
+                    ${points === null ? '' : `<small class="match-points">${points} ${points === 1 ? 'punto' : 'puntos'}</small>`}
                 </article>`;
         }
 
@@ -329,8 +350,8 @@
             const rankingEl = document.getElementById('rankingSummary');
 
             if (!ranking) {
-                rankingEl.innerHTML = '<p class="pending-ranking">Primero completá los nueve partidos del Día 2.</p>';
-                document.getElementById('knockoutMatches').innerHTML = '<div class="pending-fixture">La fase final aparecerá después de confirmar la clasificación.</div>';
+                rankingEl.innerHTML = '<p class="pending-ranking">La clasificación se confirmará con los resultados reales del Día 2.</p>';
+                document.getElementById('knockoutMatches').innerHTML = '<div class="pending-fixture">La fase final se desbloqueará cuando se publiquen los resultados reales de los nueve partidos del Día 2.</div>';
                 return;
             }
 
@@ -344,8 +365,8 @@
             const finalId = 'final-match';
             const thirdId = 'third-place';
 
-            const semi1Winner = picks[semi1];
-            const semi2Winner = picks[semi2];
+            const semi1Winner = getWinner(actualResults[semi1], ranking.p1, ranking.p4);
+            const semi2Winner = getWinner(actualResults[semi2], ranking.p2, ranking.p3);
             const semi1Loser = semi1Winner ? (semi1Winner === ranking.p1 ? ranking.p4 : ranking.p1) : null;
             const semi2Loser = semi2Winner ? (semi2Winner === ranking.p2 ? ranking.p3 : ranking.p2) : null;
 
@@ -373,7 +394,7 @@
                             value = Math.max(0, Math.min(15, Number(value)));
                             input.value = value;
                         }
-                        setMatchScore(card.dataset.match, input.dataset.side, value);
+                        setPrediction(card.dataset.match, input.dataset.side, value);
                         renderAll();
                     });
                 });
@@ -387,14 +408,14 @@
             if (currentDay2Groups) {
                 renderGroupStage('day2Groups', currentDay2Groups, 'day2', 'Segunda fase');
             } else {
-                document.getElementById('day2Groups').innerHTML = '<p class="pending-fixture">Completa los nueve partidos del Día 1 para desbloquear la segunda fase.</p>';
+                document.getElementById('day2Groups').innerHTML = '<p class="pending-fixture">La segunda fase se desbloqueará cuando se publiquen los resultados reales de los nueve partidos del Día 1.</p>';
             }
             attachMatchEvents(document.getElementById('day1Groups'));
             if (currentDay2Groups) attachMatchEvents(document.getElementById('day2Groups'));
 
-            const day1Count = day1Groups.flatMap(group => roundRobinMatches(group, 'day1')).filter(match => isScoreMatchComplete(match.id)).length;
+            const day1Count = day1Groups.flatMap(group => roundRobinMatches(group, 'day1')).filter(match => isScoreMatchComplete(match.id, predictions)).length;
             const day2Count = currentDay2Groups
-                ? currentDay2Groups.flatMap(group => roundRobinMatches(group, 'day2')).filter(match => isScoreMatchComplete(match.id)).length
+                ? currentDay2Groups.flatMap(group => roundRobinMatches(group, 'day2')).filter(match => isScoreMatchComplete(match.id, predictions)).length
                 : 0;
             document.getElementById('day1Progress').textContent = `${day1Count}/9 partidos`;
             document.getElementById('day2Progress').textContent = `${day2Count}/9 partidos`;
@@ -402,11 +423,12 @@
             renderKnockout();
 
             const knockoutIds = ['final-semi-1', 'final-semi-2', 'final-match', 'third-place', 'triangle-1', 'triangle-2', 'triangle-3', 'eighth-place'];
-            const knockoutCount = knockoutIds.filter(id => isScoreMatchComplete(id)).length;
+            const knockoutCount = knockoutIds.filter(id => isScoreMatchComplete(id, predictions)).length;
             document.getElementById('knockoutProgress').textContent = `${knockoutCount}/8 partidos`;
 
             const total = day1Count + day2Count + knockoutCount;
             document.getElementById('totalProgress').textContent = `${total} de 26 partidos`;
+            document.getElementById('totalPoints').textContent = `${getTotalPoints()} puntos`;
             document.getElementById('savePicks').disabled = total !== 26;
         }
 
@@ -415,19 +437,20 @@
         function loadTournamentPicks() {
             try {
                 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-                if (!saved || typeof saved.scores !== 'object') return;
+                const savedPredictions = saved?.predictions ?? saved?.scores;
+                if (!savedPredictions || typeof savedPredictions !== 'object') return;
 
-                Object.entries(saved.scores).forEach(([matchId, matchScores]) => {
+                Object.entries(savedPredictions).forEach(([matchId, matchScores]) => {
                     if (!matchScores || typeof matchScores !== 'object') return;
-                    scores[matchId] = {};
+                    predictions[matchId] = {};
                     ['a', 'b'].forEach(side => {
                         const value = matchScores[side];
                         if (value === null) {
-                            scores[matchId][side] = null;
+                            predictions[matchId][side] = null;
                         } else if (Number.isInteger(value) && value >= 0 && value <= 15) {
-                            scores[matchId][side] = value;
+                            predictions[matchId][side] = value;
                         } else {
-                            scores[matchId][side] = null;
+                            predictions[matchId][side] = null;
                         }
                     });
                 });
@@ -442,8 +465,8 @@
         function saveTournamentPicks() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({
-                    version: 1,
-                    scores,
+                    version: 2,
+                    predictions,
                     savedAt: new Date().toISOString()
                 }));
 
@@ -461,6 +484,37 @@
             }
         }
 
+        async function loadActualResults() {
+            try {
+                const response = await fetch('./results.json', { cache: 'no-cache' });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const results = await response.json();
+                if (!results || typeof results !== 'object' || Array.isArray(results)) {
+                    throw new Error('El archivo results.json debe contener un objeto de resultados.');
+                }
+
+                const validatedResults = {};
+                Object.entries(results).forEach(([matchIdValue, matchScores]) => {
+                    if (!matchScores || typeof matchScores !== 'object'
+                        || !Number.isInteger(matchScores.a) || matchScores.a < 0 || matchScores.a > 15
+                        || !Number.isInteger(matchScores.b) || matchScores.b < 0 || matchScores.b > 15
+                        || matchScores.a === matchScores.b) {
+                        throw new Error(`Resultado inválido para ${matchIdValue}.`);
+                    }
+                    validatedResults[matchIdValue] = { a: matchScores.a, b: matchScores.b };
+                });
+                Object.assign(actualResults, validatedResults);
+
+                actualResultsLoaded = true;
+                document.getElementById('resultsStatus').textContent = 'Resultados oficiales cargados';
+            } catch (error) {
+                console.error('No se pudieron cargar los resultados oficiales.', error);
+                document.getElementById('resultsStatus').textContent = 'Error al cargar resultados oficiales; fases futuras bloqueadas';
+            }
+            renderAll();
+        }
+
         document.querySelectorAll('.phase-tab').forEach(tab => {
             tab.addEventListener('click', () => {
                 document.querySelectorAll('.phase-tab').forEach(item => item.classList.remove('active'));
@@ -471,20 +525,28 @@
         });
 
         document.getElementById('resetPicks').addEventListener('click', () => {
-            Object.keys(picks).forEach(key => delete picks[key]);
-            Object.keys(scores).forEach(key => delete scores[key]);
-            try {
-                localStorage.removeItem(STORAGE_KEY);
-            } catch (error) {
-                console.warn('No se pudo borrar el pronóstico guardado.', error);
+            Object.keys(predictions).forEach(key => {
+                if (actualResultsLoaded && !isScoreMatchComplete(key)) delete predictions[key];
+            });
+            const hasProtectedPredictions = Object.keys(predictions).length > 0;
+            if (hasProtectedPredictions) {
+                saveTournamentPicks();
+            } else {
+                try {
+                    localStorage.removeItem(STORAGE_KEY);
+                } catch (error) {
+                    console.warn('No se pudo borrar el pronóstico guardado.', error);
+                }
             }
             const status = document.getElementById('saveStatus');
-            if (status) status.textContent = 'Sin cambios guardados';
+            if (status) status.textContent = hasProtectedPredictions
+                ? 'Se conservaron los pronósticos de partidos terminados'
+                : 'Sin cambios guardados';
             renderAll();
         });
 
         document.getElementById('savePicks').addEventListener('click', () => {
-            const champion = picks['final-match'];
+            const champion = getMatchWinner('final-match', ...getFinalists());
             document.getElementById('championText').textContent = champion
                 ? `Tu campeón sería ${teams[champion].name}.`
                 : 'Completá todos los partidos para conocer tu campeón.';
@@ -495,8 +557,18 @@
             document.getElementById('saveDialog').close();
         });
 
+        function getFinalists() {
+            const ranking = getRanking();
+            if (!ranking) return [null, null];
+            return [
+                getWinner(actualResults['final-semi-1'], ranking.p1, ranking.p4),
+                getWinner(actualResults['final-semi-2'], ranking.p2, ranking.p3)
+            ];
+        }
+
         loadTournamentPicks();
         renderAll();
+        loadActualResults();
     </script>
 </body>
 </html>

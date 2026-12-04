@@ -796,6 +796,14 @@ body:has(.tournament) {
     padding: 8px;
 }
 
+.match-points {
+    grid-column: 1 / -1;
+    color: #f2b53d;
+    font-size: 0.62rem;
+    font-weight: 800;
+    text-align: center;
+}
+
 .fixture-footer {
     position: fixed;
     z-index: 40;
@@ -920,6 +928,19 @@ body:has(.tournament) {
     margin-top: 2px;
     color: #70a96f;
     font-size: 0.62rem;
+}
+
+.fixture-footer #resultsStatus {
+    display: block;
+    margin-top: 2px;
+    color: #8fa5b5;
+    font-size: 0.62rem;
+}
+
+.fixture-footer #scoreRule {
+    display: block;
+    color: #b4c4ce;
+    font-size: 0.58rem;
 }
 
 @media (max-width: 520px) {
